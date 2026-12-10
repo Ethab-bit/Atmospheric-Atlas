@@ -56,7 +56,7 @@ class Region(Base):
     __tablename__ = "regions"
     __table_args__ = (UniqueConstraint("kind", "code"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    kind: Mapped[str] = mapped_column(String(16), index=True)  # state | county | custom
+    kind: Mapped[str] = mapped_column(String(16), index=True)  # state | county | huc8 | huc10 | custom
     code: Mapped[str] = mapped_column(String(32))  # UT, UT-035, custom-<uuid>
     name: Mapped[str] = mapped_column(String(255), index=True)
     state: Mapped[str | None] = mapped_column(String(2), index=True)
@@ -81,6 +81,8 @@ class Station(Base):
     first_year: Mapped[int | None] = mapped_column(Integer)
     last_year: Mapped[int | None] = mapped_column(Integer)
     elements: Mapped[list] = mapped_column(JSON, default=list)
+    # Network-specific metadata (e.g. HUC12, drainage area, county).
+    extra: Mapped[dict] = mapped_column(JSON, default=dict)
     geom = mapped_column(Geometry("POINT", srid=4326, spatial_index=True))
 
 

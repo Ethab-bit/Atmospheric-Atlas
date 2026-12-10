@@ -26,6 +26,7 @@ type Toggle = Record<string, boolean>;
 const DEFAULT_TOGGLES: Toggle = {
   terrain: true, "prism-ppt-annual": true, "prism-tmean-annual": false, "boundaries-state": true,
   "boundaries-county": true, "stations-ghcnd": false, "stations-igra2": true,
+  "boundaries-huc8": false, "stations-snotel": false, "stations-usgs": false,
 };
 
 export function AtlasMap({ height = 560, compact = false }: { height?: number | string; compact?: boolean }) {
@@ -112,10 +113,25 @@ export function AtlasMap({ height = 560, compact = false }: { height?: number | 
         "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.12, 0] } });
       m.addLayer({ id: "boundaries-county", type: "line", source: "counties", paint: { "line-color": "#3c5278", "line-width": 0.4 } });
 
+      const huc8 = await api<GeoJSON.FeatureCollection>(`/api/regions/geojson?${qs({ kind: "huc8", simplify: 0.004 })}`);
+      m.addSource("huc8", { type: "geojson", data: huc8, promoteId: "id" });
+      m.addLayer({ id: "huc8-fill", type: "fill", source: "huc8", layout: { visibility: "none" }, paint: { "fill-color": "#58b4c9",
+        "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.14, 0] } });
+      m.addLayer({ id: "boundaries-huc8", type: "line", source: "huc8", layout: { visibility: "none" }, paint: { "line-color": "#58b4c9", "line-width": 0.8, "line-opacity": 0.8 } });
+
       const igra = await api<GeoJSON.FeatureCollection>(`/api/stations?${qs({ network: "igra2", active_since: 2020 })}`);
       m.addSource("igra", { type: "geojson", data: igra });
       m.addLayer({ id: "stations-igra2", type: "circle", source: "igra", paint: { "circle-radius": 5, "circle-color": "#d9a441",
         "circle-stroke-color": "#060b14", "circle-stroke-width": 1.5 } });
+      for (const [net, color, radius] of [["snotel", "#e6ebf2", 3.5], ["usgs", "#58b4c9", 3]] as const) {
+        api<GeoJSON.FeatureCollection>(`/api/stations?${qs({ network: net })}`).then((fc) => {
+          if (m.getSource(net)) return;
+          m.addSource(net, { type: "geojson", data: fc });
+          m.addLayer({ id: `stations-${net}`, type: "circle", source: net, layout: { visibility: "none" },
+            paint: { "circle-radius": radius, "circle-color": color, "circle-stroke-color": "#060b14", "circle-stroke-width": 1 } }, "selected-fill");
+          setToggles((t) => ({ ...t })); // re-apply visibility now that the layer exists
+        }).catch(() => {});
+      }
       m.addSource("ghcnd", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       m.addLayer({ id: "stations-ghcnd", type: "circle", source: "ghcnd", layout: { visibility: "none" },
         paint: { "circle-radius": 3, "circle-color": "#4fae8a", "circle-opacity": 0.9, "circle-stroke-color": "#060b14", "circle-stroke-width": 0.8 } });
@@ -127,7 +143,7 @@ export function AtlasMap({ height = 560, compact = false }: { height?: number | 
       m.addLayer({ id: "draw-pts", type: "circle", source: "draw", filter: ["==", "$type", "Point"], paint: { "circle-radius": 4, "circle-color": "#d9a441" } });
 
       let hover: { src: string; id: number } | null = null;
-      for (const [layer, src] of [["counties-fill", "counties"], ["states-fill", "states"]] as const) {
+      for (const [layer, src] of [["huc8-fill", "huc8"], ["counties-fill", "counties"], ["states-fill", "states"]] as const) {
         m.on("mousemove", layer, (e) => {
           const f = e.features?.[0];
           if (!f) return;
@@ -155,11 +171,11 @@ export function AtlasMap({ height = 560, compact = false }: { height?: number | 
         setPts((p) => [...p, [Number(e.lngLat.lng.toFixed(5)), Number(e.lngLat.lat.toFixed(5))]]);
         return;
       }
-      const st = m.queryRenderedFeatures(e.point, { layers: ["stations-igra2", "stations-ghcnd"].filter((l) => m.getLayer(l)) });
+      const st = m.queryRenderedFeatures(e.point, { layers: ["stations-igra2", "stations-ghcnd", "stations-snotel", "stations-usgs"].filter((l) => m.getLayer(l)) });
       if (st.length) {
         const p = st[0].properties as Record<string, string | number>;
-        const net = p.network === "igra2" ? "Radiosonde (IGRA2)" : "GHCN-Daily station";
-        const link = p.network === "igra2" ? `/profiles?station=${p.id}` : `/precipitation?station=${p.id}`;
+        const net = ({ igra2: "Radiosonde (IGRA2)", ghcnd: "GHCN-Daily station", snotel: "SNOTEL snowpack site", usgs: "USGS streamflow gauge" } as Record<string, string>)[String(p.network)];
+        const link = ({ igra2: `/profiles?station=${p.id}`, ghcnd: `/precipitation?station=${p.id}`, snotel: `/water?tab=snow&site=${p.id}`, usgs: `/water?tab=flow&site=${p.id}` } as Record<string, string>)[String(p.network)];
         new maplibregl.Popup({ closeButton: true, maxWidth: "280px" }).setLngLat(e.lngLat).setHTML(
           `<div style="font-weight:600">${p.name}</div><div style="color:#8b9ab0">${net} · ${p.id}</div>
            <div>Record ${p.first_year}–${p.last_year}${p.elevation_m && p.elevation_m !== "null" ? ` · ${Math.round(Number(p.elevation_m))} m` : ""}</div>
@@ -167,7 +183,10 @@ export function AtlasMap({ height = 560, compact = false }: { height?: number | 
         return;
       }
       const countyVisible = m.getLayoutProperty("boundaries-county", "visibility") !== "none";
-      const f = m.queryRenderedFeatures(e.point, { layers: countyVisible ? ["counties-fill", "states-fill"] : ["states-fill"] });
+      const hucVisible = m.getLayer("boundaries-huc8") && m.getLayoutProperty("boundaries-huc8", "visibility") !== "none";
+      // Selection precedence: watershed (when shown) > county (when shown) > state.
+      const order = [...(hucVisible ? ["huc8-fill"] : []), ...(countyVisible ? ["counties-fill"] : []), "states-fill"];
+      const f = order.map((l) => m.queryRenderedFeatures(e.point, { layers: [l] })).find((x) => x.length) ?? [];
       if (f.length) {
         const p = f[0].properties as RegionRef;
         setRegion({ id: p.id, kind: p.kind, code: p.code, name: p.name, state: p.state });
@@ -203,6 +222,7 @@ export function AtlasMap({ height = 560, compact = false }: { height?: number | 
     for (const [id, on] of Object.entries(toggles)) {
       if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", on ? "visible" : "none");
     }
+    if (m.getLayer("huc8-fill")) m.setLayoutProperty("huc8-fill", "visibility", toggles["boundaries-huc8"] ? "visible" : "none");
   }, [toggles, layersReady, legend]);
 
   // --- drawing preview
@@ -272,7 +292,7 @@ export function AtlasMap({ height = 560, compact = false }: { height?: number | 
               <span>{l.name}</span><Badge tone="warn">planned</Badge>
             </div>
           ))}
-          <p className="mt-3 text-[10px] leading-snug text-muted">Click a county or state to select it. GHCN stations show for the selected region (≥20-yr record, active since 2020).</p>
+          <p className="mt-3 text-[10px] leading-snug text-muted">Click a watershed (when shown), county or state to select it. Click a site for its data. GHCN stations show for the selected region (≥20-yr record, active since 2020).</p>
         </div>
       )}
       {prism && (

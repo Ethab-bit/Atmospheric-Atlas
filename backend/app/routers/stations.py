@@ -21,7 +21,7 @@ def stations_in_region_stmt(region_id: int, network: str):
 
 
 @router.get("")
-def list_stations(region_id: int | None = None, network: str = Query("ghcnd", pattern="^(ghcnd|igra2)$"),
+def list_stations(region_id: int | None = None, network: str = Query("ghcnd", pattern="^(ghcnd|igra2|snotel|usgs)$"),
                   min_years: int = 0, active_since: int | None = None, element: str | None = None,
                   db: Session = Depends(get_db)):
     stmt = stations_in_region_stmt(region_id, network) if region_id else select(Station).where(Station.network == network)
@@ -35,8 +35,8 @@ def list_stations(region_id: int | None = None, network: str = Query("ghcnd", pa
     feats = [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [r.lon, r.lat]},
               "properties": {"id": r.id, "network": r.network, "name": r.name, "state": r.state,
                              "elevation_m": r.elevation_m, "first_year": r.first_year, "last_year": r.last_year,
-                             "elements": r.elements}} for r in rows]
-    src = "noaa-ghcnd" if network == "ghcnd" else "noaa-igra2"
+                             "elements": r.elements, **(r.extra or {})}} for r in rows]
+    src = {"ghcnd": "noaa-ghcnd", "igra2": "noaa-igra2", "snotel": "usda-snotel", "usgs": "usgs-water"}[network]
     return {"type": "FeatureCollection", "features": feats, "source_id": src, "count": len(feats)}
 
 

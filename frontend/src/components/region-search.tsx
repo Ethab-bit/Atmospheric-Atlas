@@ -6,7 +6,7 @@ import { api, qs, type RegionRef } from "@/lib/api";
 import { useAtlas } from "@/lib/store";
 
 /** Search states/counties by name or code, or enter "lat, lon" to resolve the containing county. */
-export function RegionSearch({ onPick, placeholder = "Search state, county, or lat, lon" }: { onPick?: (r: RegionRef) => void; placeholder?: string }) {
+export function RegionSearch({ onPick, placeholder = "Search state, county, watershed, or lat, lon" }: { onPick?: (r: RegionRef) => void; placeholder?: string }) {
   const { setRegion } = useAtlas();
   const [q, setQ] = useState("");
   const [res, setRes] = useState<RegionRef[]>([]);

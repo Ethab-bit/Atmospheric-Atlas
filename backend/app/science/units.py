@@ -58,3 +58,25 @@ def to_display_delta(value, quantity: str, system: str):
 
 def unit_label(quantity: str, system: str) -> str:
     return (IMPERIAL_UNITS if system == "imperial" else CANONICAL_UNITS)[quantity]
+
+
+def json_safe(obj):
+    """Recursively replace NaN/inf with None and numpy scalars with Python types.
+
+    Missing values must reach clients as ``null``, never as a filled number.
+    """
+    import math
+
+    import numpy as np
+
+    if isinstance(obj, dict):
+        return {k: json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [json_safe(v) for v in obj]
+    if isinstance(obj, np.generic):
+        obj = obj.item()
+    if isinstance(obj, float):
+        if not math.isfinite(obj):
+            return None
+        return float(f"{obj:.6g}")  # strip float noise (3.4000000000000004); 6 s.f. exceeds source precision
+    return obj

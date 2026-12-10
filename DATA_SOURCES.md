@@ -45,27 +45,47 @@ context. "Verified" means an adapter fetched real data from the endpoint on 2026
 ### Basemap: OpenFreeMap (configurable)
 - `https://tiles.openfreemap.org/styles/dark`; OSM data (ODbL), OpenMapTiles schema; no key. Free service run on donations: for commercial production, self-host tiles or use a paid provider.
 
+## Integrated (Phase 2)
+
+### USDA NRCS SNOTEL via AWDB REST API: verified
+- Stations: `https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/stations?stateCds=UT,CO,ID&networkCds=SNTL&activeOnly=true`
+  (346 active sites: CO 118, UT 141, ID 87). Elevation ft→m at ingest.
+- Daily data: `/data?stationTriplets=…&elements=WTEQ,SNWD,PREC,TAVG&duration=DAILY&centralTendencyType=MEDIAN`.
+  NRCS-published daily medians are returned alongside WTEQ and PREC. in→mm, °F→°C at ingest.
+- Public domain (USDA). No key. Cached 24 h per site (Parquet + sidecar).
+- Verified: Snowbird (766:UT:SNTL) 13,623 daily rows; Apr 1 2024 SWE 1,196 mm vs 927 mm median.
+
+### USGS Water Data OGC API (daily discharge): verified
+- `https://api.waterdata.usgs.gov/ogcapi/v0/collections/{time-series-metadata|monitoring-locations|daily}/items`
+- Gauge catalogue: daily mean discharge (parameter 00060, statistic 00003) series active within the last two years,
+  stream sites only (CO 359, UT 177, ID 226). Drainage area from monitoring-locations.
+- Daily values paged through `rel=next` links; approval status (Approved/Provisional) kept per day.
+- Public domain. No key (an API key raises rate limits; not needed at current volumes).
+- Verified: Bear River near Corinne (USGS-10126000) 26,001 days 1949–2026; WY2024 ≈ 1.06 M acre-ft.
+
+### USGS Watershed Boundary Dataset (HUC8, HUC10): verified
+- `https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/{4|5}/query?f=geojson&maxAllowableOffset=0.002`
+- Loaded to PostGIS as selectable regions: 232 HUC8 and 1,571 HUC10 touching UT/CO/ID. Simplified
+  ~200 m for display and selection; invalid rings fixed with `buffer(0)`.
+
 ## Planned: recommended order
 
 Ordered by value to the business (independent evaluation, water-supply framing, Intermountain West) divided by effort.
 
 | # | Source | Why | Access | Auth | Notes / cost |
 |---|---|---|---|---|---|
-| 1 | **USDA NRCS SNOTEL** | Snow water equivalent is the core water-supply metric in UT/CO/ID and central to any winter seeding evaluation | AWDB REST API (`wcc.sc.egov.usda.gov/awdbRestApi`) | none | Free; needs network allowlist here |
-| 2 | **PRISM monthly (4 km)** or **nClimGrid monthly** | Monthly time series for custom polygons and watersheds (target/control areas) | PRISM web service per month; nClimGrid NetCDF on NCEI/AWS | none | ~3 MB per month-variable (PRISM); nClimGrid ~1–2 GB per variable full record |
-| 3 | **USGS Watershed Boundary Dataset** | Watershed/HUC selection | ArcGIS REST / file GDB | none | Free; ~GBs nationally, subset by state |
-| 4 | **USGS Water Data** | Streamflow, seasonal runoff | api.waterdata.usgs.gov (OGC API) | none (key optional for rate limits) | Free |
-| 5 | **US Drought Monitor** | Recognised drought categories | USDM REST statistics API, weekly shapefiles | none | Free with attribution |
-| 6 | **Bureau of Reclamation RISE** | Reservoir storage | RISE REST API | none | Free |
-| 7 | **ERA5 (ECMWF/Copernicus)** | Modeled profiles, cloud liquid/ice water, winds | CDS API, or ARCO-ERA5 Zarr on Google Cloud | free CDS account | Copernicus licence allows commercial use with attribution; subset by region |
-| 8 | **NOAA HRRR** | High-resolution modeled profiles, recent years | AWS Open Data GRIB2 (byte-range via `.idx`) | none | Free; process in AWS us-east-1 to avoid egress |
-| 9 | **NOAA GOES-R ABI L2** | Cloud top height/phase climatology | AWS Open Data NetCDF | none | Large; batch climatology builds |
-| 10 | **NASA MODIS MOD06/MYD06** | Cloud properties, longer record | Earthdata / earthaccess | free Earthdata login | Large |
-| 11 | **NOAA NEXRAD Level II** | Radar precipitation structure | AWS Open Data | none | Very large; event-scoped only |
-| 12 | **NASA GPM IMERG** | Satellite precipitation | Earthdata | free login | Coarse (0.1°) for mountains |
-| 13 | **National Water Model retrospective** | Modeled streamflow/SWE | AWS Open Data Zarr | none | Large |
-| 14 | **USGS 3DEP** | Elevation statistics per region | COG on AWS | none | Free |
-| 15 | Natural Earth, OpenStreetMap/Nominatim | Global context, geocoding | file / API | none | Nominatim policy: ≤1 req/s, no bulk; self-host for production |
+| 1 | **PRISM monthly (4 km)** or **nClimGrid monthly** | Monthly time series for custom polygons and watersheds (target/control areas) | PRISM web service per month; nClimGrid NetCDF on NCEI/AWS | none | ~3 MB per month-variable (PRISM); nClimGrid ~1–2 GB per variable full record |
+| 2 | **US Drought Monitor** | Recognised drought categories | USDM REST statistics API, weekly shapefiles | none | Free with attribution |
+| 3 | **Bureau of Reclamation RISE** | Reservoir storage | RISE REST API | none | Free |
+| 4 | **ERA5 (ECMWF/Copernicus)** | Modeled profiles, cloud liquid/ice water, winds | CDS API, or ARCO-ERA5 Zarr on Google Cloud | free CDS account | Copernicus licence allows commercial use with attribution; subset by region |
+| 5 | **NOAA HRRR** | High-resolution modeled profiles, recent years | AWS Open Data GRIB2 (byte-range via `.idx`) | none | Free; process in AWS us-east-1 to avoid egress |
+| 6 | **NOAA GOES-R ABI L2** | Cloud top height/phase climatology | AWS Open Data NetCDF | none | Large; batch climatology builds |
+| 7 | **NASA MODIS MOD06/MYD06** | Cloud properties, longer record | Earthdata / earthaccess | free Earthdata login | Large |
+| 8 | **NOAA NEXRAD Level II** | Radar precipitation structure | AWS Open Data | none | Very large; event-scoped only |
+| 9 | **NASA GPM IMERG** | Satellite precipitation | Earthdata | free login | Coarse (0.1°) for mountains |
+| 10 | **National Water Model retrospective** | Modeled streamflow/SWE | AWS Open Data Zarr | none | Large |
+| 11 | **USGS 3DEP** | Elevation statistics per region | COG on AWS | none | Free |
+| 12 | Natural Earth, OpenStreetMap/Nominatim | Global context, geocoding | file / API | none | Nominatim policy: ≤1 req/s, no bulk; self-host for production |
 
 Every new adapter must: register in `registry.py`, return `(data, meta)` with URL, retrieval time and
 version, convert to canonical units with a test, and add a limitations entry.

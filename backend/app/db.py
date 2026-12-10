@@ -29,3 +29,6 @@ def init_db() -> None:
     with engine.begin() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
     Base.metadata.create_all(engine)
+    # Additive column changes until Alembic is introduced (ROADMAP Phase 2).
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE stations ADD COLUMN IF NOT EXISTS extra JSON DEFAULT '{}'::json"))

@@ -19,12 +19,15 @@ functionality.
 | Precipitation | GHCN-Daily stations via NCEI GSOM | Monthly precipitation and snowfall per station, missing-day flags, calendar-year snowfall |
 | Regional comparison | nClimDiv | Side-by-side table and charts, CSV; **no composite score by design** |
 | Custom polygons | PRISM normals (zonal, cos-lat weighted) + stations inside | Time series need gridded monthly data (planned) |
+| Water resources | USDA NRCS SNOTEL (346 sites), USGS daily discharge (762 gauges) | Snowpack: water-year SWE vs NRCS median, Apr 1 % of median, peak SWE, trend, basin index. Streamflow: hydrograph vs median, water-year volume, monthly climatology |
+| Watersheds | USGS WBD HUC8 (232) and HUC10 (1,571) | Selectable regions via search or map click; stations filtered spatially |
+| Evaluation design | SNOTEL, USGS, nClimDiv | Target/control calibration: regression, residual SD, ratio stability, minimum detectable change by future record length. **No effect estimate by design** |
 | Reports | PDF (ReportLab + Matplotlib) | Fixed-template text generated from retrieved numbers; sources, versions, retrieval times and limitations included |
 | Research projects | PostgreSQL | Regions, dates, notes, saved charts/comparisons, document links |
 | Market intelligence | PostgreSQL | Manual entry + CSV import/template; nothing pre-populated |
-| Data sources | Registry table | 6 integrated, 18 planned, with access, licence, resolution, limitations, cost |
+| Data sources | Registry table | 9 integrated, 15 planned, with access, licence, resolution, limitations, cost |
 
-Cloud Intelligence and Water Resources are shown as **Planned** with no values.
+Cloud Intelligence is shown as **Planned** with no values.
 
 ## Run locally
 

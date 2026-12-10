@@ -36,3 +36,18 @@
 
 **Known gaps** carried to ROADMAP Phase 2: snowpack, watersheds, gridded monthly series for custom
 polygons, migrations, auth, job queue.
+
+## 2026-12-10: Phase 2 water-supply and evaluation core
+- Added SNOTEL (AWDB REST), USGS daily discharge (OGC API) and WBD HUC8/HUC10 adapters, registry entries
+  and bootstrap loading (346 SNOTEL sites, 762 gauges, 1,803 watersheds in UT/CO/ID).
+- `science/hydro.py`: water-year helpers, SWE metrics, runoff volume, basin index, target/control with MDC.
+- Water API + Water Resources page (snowpack, streamflow), map layers, Evaluation Design page.
+- Fixed: NaN in JSON responses (now `null` via `json_safe`); basin index previously mixed each site's own
+  latest date, now uses one common date; trend method text now says water years where applicable.
+- Finding worth noting for the business: in the illustrative Bear River example (2 UT target vs 2 ID control
+  SNOTEL sites, Apr 1 SWE, r = 0.86, 42 years) the minimum detectable change is ±30% over 3 years and
+  ±15% over 15 years. Single-program evaluations at this scale cannot detect effects of the size usually
+  claimed for winter orographic seeding without better controls, more sites or randomisation. Design
+  quality, not data access, is the hard part of evaluation work.
+- Tests: 39 offline, 5 live (all pass). Frontend: tsc, eslint, build clean.
+
