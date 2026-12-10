@@ -7,7 +7,6 @@ import { MonthlyClimatology, SeasonalBars } from "@/components/charts";
 import { Metric } from "@/components/metric";
 import { ProvenanceLine } from "@/components/provenance";
 import { ErrorNote, Loading, NoRegion } from "@/components/states";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { fetcher } from "@/lib/api";
 import { supportsSeries, useNormals, useSummary } from "@/lib/hooks";
@@ -91,8 +90,8 @@ export default function Overview() {
                 <div className="flex justify-between"><span className="uppercase text-muted">{k}</span><span className="tabular">{c.available_months}/{c.expected_months}</span></div>
                 <div className="mt-1 h-1.5 rounded bg-panel-2"><div className="h-1.5 rounded bg-ok" style={{ width: `${c.fraction * 100}%` }} /></div>
               </div>
-            )) : <span className="text-muted">Select a state or county.</span>}
-            <div className="pt-2 text-[11px] text-muted">Snowpack trends: <Badge tone="warn">planned</Badge> (USDA SNOTEL)</div>
+            )) : <span className="text-muted">Climate series cover states and counties (nClimDiv). Watersheds: see Water Resources.</span>}
+            <div className="pt-2 text-[11px] text-muted">Snowpack and streamflow: <a href="/water" className="text-accent hover:underline">Water Resources →</a> (USDA SNOTEL, USGS)</div>
           </CardBody>
         </Card>
         <Card>

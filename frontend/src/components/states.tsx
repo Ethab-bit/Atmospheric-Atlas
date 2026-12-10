@@ -16,7 +16,7 @@ export function ErrorNote({ error }: { error: unknown }) {
 export function NoRegion() {
   return (
     <div className="flex items-center gap-2 rounded-lg border border-dashed border-border-strong p-6 text-xs text-muted">
-      <MousePointerClick size={15} /> Select a state or county with the search box or by clicking the map.
+      <MousePointerClick size={15} /> Select a state, county or watershed with the search box or by clicking the map.
     </div>
   );
 }

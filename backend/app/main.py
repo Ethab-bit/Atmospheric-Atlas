@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from app.config import get_settings
-from app.routers import climate, layers, market, projects, regions, reports, soundings, sources, stations
+from app.routers import climate, layers, market, projects, regions, reports, soundings, sources, stations, water
 
 log = logging.getLogger("atlas")
 settings = get_settings()
@@ -26,7 +26,7 @@ app = FastAPI(title=f"{settings.brand_name} API", version="0.1.0", lifespan=life
               description="Atmospheric intelligence API. Every analytical response carries provenance.")
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
-for r in (regions, climate, stations, soundings, layers, sources, projects, market, reports):
+for r in (regions, climate, stations, soundings, layers, sources, projects, market, reports, water):
     app.include_router(r.router)
 
 

@@ -49,8 +49,8 @@ Principles that shape the code:
 |---|---|---|
 | `data_sources` | Registry (seeded from `app/registry.py`) | id, data_type, status, url, access_method, licence, resolution, limitations, est_cost |
 | `dataset_retrievals` | Append-only provenance log of upstream fetches | source_id, request_key, url, retrieved_at, sha256, dataset_version, original_units |
-| `regions` | States, counties, custom polygons | kind, code (UT, UT-035, custom-…), name, state, area_km2, geom MULTIPOLYGON 4326 |
-| `stations` | GHCN-D and IGRA2 catalogues | PK (network, id), lat, lon, elevation, first/last year, elements, geom POINT 4326 |
+| `regions` | States, counties, HUC8/HUC10 watersheds, custom polygons | kind, code (UT, UT-035, 16010101, custom-…), name, state, area_km2, geom MULTIPOLYGON 4326 |
+| `stations` | GHCN-D, IGRA2, SNOTEL and USGS gauge catalogues | PK (network, id), lat, lon, elevation, first/last year, elements, extra JSON (huc12, county, drainage area), geom POINT 4326 |
 | `projects`, `project_items` | Research projects and saved charts/maps/exports/reports/documents | region_ids, dates, notes; item kind + JSON config |
 | `market_organizations` | Commercial landscape research records | category, coverage, contract value/dates, contractors, funding, source_links, verification_date |
 | `jobs` | Background work (IGRA period-of-record downloads) | kind, params, status, message |
@@ -75,6 +75,13 @@ backend/data/cache/
 
 The cache directory is the seam for S3-compatible object storage (Phase 2): the same keys map to
 object paths. Multidimensional sources (ERA5, HRRR, nClimGrid) will be subset to Zarr there.
+
+## Water module (Phase 2)
+- Adapters: `adapters/snotel.py` (AWDB REST), `adapters/usgs.py` (OGC API, paged), `adapters/wbd.py` (ArcGIS REST).
+- Science: `science/hydro.py` (water year, SWE metrics, runoff volume, basin index, target/control + MDC). Pure, unit-tested.
+- Service: `water.py` assembles site/region/flow/target-control responses with provenance; `routers/water.py`
+  exposes `/api/water/snow/{triplet}`, `/api/water/snow/region/{id}`, `/api/water/flow/{site}`, `POST /api/water/target-control`.
+- Responses pass through `science.units.json_safe` so NaN/inf become `null` (missing stays missing).
 
 ## Frontend
 

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from geoalchemy2.shape import from_shape
 from pydantic import BaseModel
 from shapely.geometry import MultiPolygon, shape
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -29,7 +29,8 @@ def list_regions(kind: str | None = None, state: str | None = None, q: str | Non
         stmt = stmt.where(Region.state == state.upper())
     if q:
         stmt = stmt.where(Region.name.ilike(f"%{q}%") | (Region.code == q.upper()))
-    stmt = stmt.order_by(Region.kind.desc(), Region.name).limit(limit)
+    order = case({"state": 0, "county": 1, "huc8": 2, "huc10": 3}, value=Region.kind, else_=4)
+    stmt = stmt.order_by(order, Region.name).limit(limit)
     return [_row(r) for r in db.scalars(stmt)]
 
 
@@ -38,7 +39,7 @@ def regions_geojson(kind: str = "state", state: str | None = None, simplify: flo
     """FeatureCollection of boundaries, simplified server-side for map display."""
     geom = func.ST_AsGeoJSON(func.ST_SimplifyPreserveTopology(Region.geom, simplify), 5)
     stmt = select(Region.id, Region.code, Region.name, Region.state, Region.kind, geom).where(Region.kind == kind)
-    if state:
+    if state and kind in ("state", "county"):
         stmt = stmt.where(Region.state.in_([s.upper() for s in state.split(",")]))
     feats = [{"type": "Feature", "id": rid, "properties": {"id": rid, "code": code, "name": name, "state": st, "kind": k},
               "geometry": json.loads(g)} for rid, code, name, st, k, g in db.execute(stmt)]
@@ -50,7 +51,8 @@ def regions_geojson(kind: str = "state", state: str | None = None, simplify: flo
 def region_at(lon: float, lat: float, db: Session = Depends(get_db)):
     """Regions containing a coordinate (state and county)."""
     pt = func.ST_SetSRID(func.ST_MakePoint(lon, lat), 4326)
-    rows = db.scalars(select(Region).where(func.ST_Contains(Region.geom, pt), Region.kind.in_(["state", "county"])))
+    rows = db.scalars(select(Region).where(func.ST_Contains(Region.geom, pt), Region.kind.in_(["state", "county", "huc8", "huc10"]))
+                     .order_by(case({"state": 0, "county": 1, "huc8": 2, "huc10": 3}, value=Region.kind)))
     return [_row(r) for r in rows]
 
 

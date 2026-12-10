@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     igra_base: str = "https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive"
     prism_base: str = "https://services.nacse.org/prism/data/get"
     census_states_url: str = "https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_state_5m.zip"
+    awdb_base: str = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1"
+    usgs_ogc_base: str = "https://api.waterdata.usgs.gov/ogcapi/v0"
+    wbd_base: str = "https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer"
     census_counties_url: str = "https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_county_5m.zip"
 
     # Demonstration markets loaded by default (postal codes). Any CONUS state works.

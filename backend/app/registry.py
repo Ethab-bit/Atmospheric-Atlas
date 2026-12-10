@@ -107,6 +107,45 @@ src(id="aws-terrain", name="Terrain Tiles on AWS (Terrarium)", provider="AWS Ope
     limitations=["Used for visual relief only; no elevation statistics are computed from it in this version."],
     est_cost="Free (requester does not pay).")
 
+src(id="usda-snotel", name="USDA NRCS SNOTEL (AWDB REST API)", provider="USDA Natural Resources Conservation Service",
+    data_type="observed", status="integrated", url="https://wcc.sc.egov.usda.gov/awdbRestApi/swagger-ui/index.html",
+    access_method="REST JSON: /services/v1/stations and /services/v1/data (DAILY, centralTendencyType=MEDIAN)",
+    authentication="None", spatial_coverage="Western US mountain sites (UT 141, CO ~115, ID ~85 active SNOTEL)",
+    temporal_coverage="Typically 1978-1990s to present (site dependent)", update_frequency="Hourly/daily (provisional), QC'd later",
+    spatial_resolution="Point (snow pillow + storage precipitation gauge)", temporal_resolution="Daily",
+    variables=["WTEQ snow water equivalent (in)", "SNWD snow depth (in)", "PREC water-year precipitation accumulation (in)", "TAVG (degF)",
+               "NRCS daily median (normals period)"],
+    license="US Government work, public domain",
+    citation="USDA NRCS National Water and Climate Center, SNOTEL data via AWDB REST API, accessed {retrieved}.",
+    limitations=["Point measurements at sheltered, mid-to-upper elevation openings; not representative of whole basins or the highest terrain.",
+                 "Recent data are provisional and may be revised.",
+                 "Storage-gauge precipitation undercatches snow in wind (no correction applied here).",
+                 "Medians are NRCS-published daily medians for its current normals period, not computed here."],
+    est_cost="Free. ~1-2 MB JSON per site full record.")
+
+src(id="usgs-water", name="USGS Water Data: daily streamflow", provider="US Geological Survey",
+    data_type="observed", status="integrated", url="https://api.waterdata.usgs.gov/ogcapi/v0/",
+    access_method="OGC API - Features: collections time-series-metadata, monitoring-locations, daily (00060/00003)",
+    authentication="None (optional API key raises rate limits)", spatial_coverage="US streamgages (UT ~180, CO ~350, ID ~200 active daily-discharge series)",
+    temporal_coverage="Site dependent; many from early-mid 1900s", update_frequency="Daily; provisional values revised on approval",
+    spatial_resolution="Point (gauge); integrates the upstream drainage area", temporal_resolution="Daily mean",
+    variables=["Discharge, daily mean (ft^3/s)", "Approval status", "Qualifiers"],
+    license="US Government work, public domain",
+    citation="U.S. Geological Survey, USGS Water Data for the Nation, https://waterdata.usgs.gov, accessed {retrieved}.",
+    limitations=["Many gauges are regulated by reservoirs and diversions; flow is not natural runoff.",
+                 "Provisional values (recent months) may be revised.",
+                 "Ice-affected winter values are estimated by USGS."],
+    est_cost="Free. ~1 MB per gauge-century of daily values.")
+
+src(id="usgs-wbd", name="USGS Watershed Boundary Dataset (HUC8 / HUC10)", provider="US Geological Survey / NRCS",
+    data_type="boundary", status="integrated", url="https://www.usgs.gov/national-hydrography/watershed-boundary-dataset",
+    access_method="The National Map ArcGIS REST (hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer, layers 4 and 5), GeoJSON",
+    authentication="None", spatial_coverage="US", temporal_coverage="Current snapshot", update_frequency="Continuous maintenance",
+    spatial_resolution="1:24,000 source, simplified ~200 m for this app", temporal_resolution="n/a",
+    variables=["HUC8 subbasins", "HUC10 watersheds"], license="US Government work, public domain",
+    limitations=["Boundaries are simplified (maxAllowableOffset 0.002 deg) for display and area statistics."],
+    est_cost="Free.")
+
 # ---------------------------------------------------------------- planned
 def planned(id, name, provider, data_type, url, note, auth="None", license="US Government work, public domain"):
     src(id=id, name=name, provider=provider, data_type=data_type, status="planned", url=url,
@@ -120,12 +159,6 @@ planned("prism-monthly", "PRISM monthly time series (4 km, 1895-present)", "PRIS
         "https://prism.oregonstate.edu/recent/", "Web service per month; enables custom-polygon time series")
 planned("noaa-nclimgrid", "NOAA nClimGrid monthly (~5 km)", "NOAA NCEI", "gridded_observation",
         "https://www.ncei.noaa.gov/products/land-based-station/nclimgrid-monthly", "NetCDF on NCEI / AWS; custom-polygon time series")
-planned("usda-snotel", "USDA NRCS SNOTEL", "USDA NRCS", "observed",
-        "https://www.nrcs.usda.gov/resources/data-and-reports/snow-and-water-interactive-map", "AWDB REST API (snow water equivalent, snow depth)")
-planned("usgs-water", "USGS Water Data (streamflow)", "USGS", "observed",
-        "https://api.waterdata.usgs.gov/", "OGC API - Features / legacy NWIS services")
-planned("usgs-wbd", "USGS Watershed Boundary Dataset (HUC)", "USGS", "boundary",
-        "https://www.usgs.gov/national-hydrography/watershed-boundary-dataset", "ArcGIS REST / file download")
 planned("usdm", "US Drought Monitor", "NDMC / USDA / NOAA", "derived",
         "https://droughtmonitor.unl.edu/", "REST statistics API and weekly shapefiles",
         license="Free with attribution (NDMC)")

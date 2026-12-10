@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity, BarChart3, Building2, Cloud, CloudRain, Database, Droplets, FileText, GitCompare, Globe2, LayoutDashboard, Settings,
+  Activity, BarChart3, Building2, Cloud, CloudRain, Database, Droplets, FileText, FlaskConical, GitCompare, Globe2, LayoutDashboard, Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +14,8 @@ export const NAV = [
   { href: "/profiles", label: "Atmospheric Profiles", icon: Activity },
   { href: "/clouds", label: "Cloud Intelligence", icon: Cloud, planned: true },
   { href: "/precipitation", label: "Precipitation", icon: CloudRain },
-  { href: "/water", label: "Water Resources", icon: Droplets, planned: true },
+  { href: "/water", label: "Water Resources", icon: Droplets },
+  { href: "/evaluation", label: "Evaluation Design", icon: FlaskConical },
   { href: "/compare", label: "Regional Comparison", icon: GitCompare },
   { href: "/market", label: "Market Intelligence", icon: Building2 },
   { href: "/reports", label: "Reports", icon: FileText },

@@ -18,7 +18,7 @@ export interface Provenance {
 
 export interface RegionRef {
   id: number;
-  kind: "state" | "county" | "custom";
+  kind: "state" | "county" | "huc8" | "huc10" | "custom";
   code: string;
   name: string;
   state?: string | null;
@@ -95,4 +95,58 @@ export function qs(params: Record<string, string | number | undefined | null>) {
   const u = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== "") u.set(k, String(v));
   return u.toString();
+}
+
+// ---- Phase 2: water resources ----
+export interface WaterUnits { length: string; flow: string; volume: string }
+
+export interface StationFeature {
+  type: "Feature"; geometry: { type: "Point"; coordinates: [number, number] };
+  properties: { id: string; network: string; name: string; state: string; elevation_m: number | null; first_year: number | null;
+    last_year: number | null; huc12?: string; county?: string; drainage_area_mi2?: number | null };
+}
+export interface StationCollection { type: "FeatureCollection"; features: StationFeature[]; count: number }
+
+export interface SnowSite {
+  site: { id: string; name: string; state: string; lat: number; lon: number; elevation_m: number; huc12?: string };
+  unit_system: UnitSystem; units: WaterUnits;
+  latest: { date: string; swe: number | null; median: number | null; pct_median: number | null } | null;
+  apr1_median: number | null;
+  peak_distribution: Distribution;
+  apr1_trend: Trend | null;
+  by_year: { water_year: number; peak: number | null; peak_date: string | null; apr1: number | null; apr1_pct_median: number | null;
+    meltout_date: string | null; coverage: number; complete: boolean }[];
+  curves: Record<string, { day: number; date: string; swe: number | null }[]>;
+  median_curve: { day: number; swe: number | null }[];
+  water_year_precip: { water_year: number; total: number | null }[];
+  provenance: Provenance;
+}
+
+export interface SnowRegion {
+  region: { id: number; name: string }; date?: string; n_sites: number; note?: string; units?: WaterUnits;
+  basin_index?: { percent_of_median: number | null; n_sites: number };
+  sites: { id: string; name: string; elevation_m: number | null; swe?: number | null; median?: number | null; pct_median?: number | null; note?: string; error?: string }[];
+  method?: string; provenance?: Provenance | null;
+}
+
+export interface FlowSite {
+  site: { id: string; name: string; state: string; lat: number; lon: number; drainage_area_mi2: number | null; first_year: number | null; last_year: number | null };
+  unit_system: UnitSystem; units: WaterUnits; n_provisional_days: number;
+  annual: { water_year: number; volume: number; mean_flow: number; peak_flow: number; peak_date: string; coverage: number; complete: boolean }[];
+  volume_distribution: Distribution; volume_trend: Trend | null;
+  monthly_climatology: { month: number; n: number; mean: number | null; p10: number | null; p50: number | null; p90: number | null }[];
+  hydrographs: Record<string, { date: string; q: number | null }[]>;
+  median_by_day: { day: number; q: number | null }[];
+  provenance: Provenance;
+}
+
+export interface TCMember { kind: "snotel" | "usgs" | "region"; id: string; label?: string }
+export interface TargetControl {
+  metric: string; metric_label: string; months: number[]; unit_system: UnitSystem; units: string; n_years: number; years: number[];
+  target_mean: number; control_mean: number; pearson_r: number; r_squared: number; p_value: number; slope: number; intercept: number;
+  residual_sd: number; residual_sd_pct_of_target_mean: number; ratio_mean: number; ratio_cv: number;
+  detectable_change_fraction: Record<string, number>; alpha: number; power: number; method: string;
+  series: { year: number; target: number; control: number; ratio: number | null; residual: number }[];
+  member_years: { target: Record<string, number>; control: Record<string, number> };
+  scope_note: string; provenance: Provenance[];
 }

@@ -33,8 +33,43 @@ this size are expected.
 ## Snowfall
 No areal snowfall product is integrated. Station snowfall (GHCN SNOW) depends on observer practice and
 has frequent gaps; months with missing days are flagged and excluded from annual totals. Calendar-year
-totals split a winter across two years; water-year totals are planned. Snow water equivalent (SNOTEL)
-is the better water-supply metric and is planned.
+totals split a winter across two years. Snow water equivalent (SNOTEL, below) is the better
+water-supply metric.
+
+## Snowpack (SNOTEL)
+- SNOTEL sites are points, mostly in mid-to-high elevation clearings. They do not represent basin-wide
+  snowpack, low-elevation snow, or forested/wind-scoured terrain. Nothing is interpolated between sites.
+- Percent of median uses the NRCS-published daily median (current NRCS normals period). Sites with short
+  records have no median and are excluded from the basin index, not estimated.
+- Basin index = sum of site SWE ÷ sum of site medians on one common date (the latest date every site
+  has reported), following NRCS convention. It is not area-weighted and changes if the site set changes.
+- A water year is "complete" when ≥90% of days have SWE. Peak SWE, April 1 SWE and melt-out date are
+  computed only from reported days; missing days are not filled, so a gap at peak can understate it.
+- Pillow sensors under-catch or over-read in some conditions (bridging, ice layers); NRCS QC flags are not
+  yet surfaced. Seasonal precipitation from SNOTEL storage gauges has known under-catch of snow in wind.
+
+## Streamflow (USGS)
+- Gauged flow is **not natural flow**. Reservoir operations, diversions, return flows and transbasin
+  imports change volumes and timing; many large Intermountain rivers (e.g. the Bear River below Bear Lake)
+  are heavily managed. Trends in gauged runoff mix climate and management.
+- Water-year volume = Σ daily mean cfs × 1.98347 acre-ft per cfs-day. Years with <95% of days are
+  marked incomplete and excluded from statistics; missing days are never filled.
+- Recent data are USGS-provisional and can be revised; the count of provisional days is shown.
+- Daily medians by day of water year are computed here from complete years; they are not USGS statistics.
+
+## Evaluation design (target/control)
+- The tool fits OLS of the target-group value on the control-group value over common complete water years
+  (`scipy.stats.linregress`) and reports r, R², residual SD and target/control ratio statistics.
+- Minimum detectable change uses the regression prediction-error approximation:
+  MDC = (z₁₋α/₂ + z_power) · s_e · √(1/N + 1/n) ÷ mean(target), with n calibration years and N future years.
+  It assumes independent, normally distributed residuals and a stable relationship. Serial correlation,
+  trends, and non-stationarity (e.g. forest change at a site) make the real MDC larger.
+- **It does not know seeding history.** If any calibration year was seeded in either area, or a control is
+  downwind of seeding, the calibration is contaminated. The user must restrict years using program records.
+- Group values are the mean of members in years where every member reports; no infilling. Adding a
+  member with a short record shortens the calibration period.
+- The output is a design aid. It produces no effect estimate, and its numbers are not evidence that a
+  program works or does not work.
 
 ## Soundings
 - Only Salt Lake City, Grand Junction and Boise launch in the three demo states; Denver has no IGRA2

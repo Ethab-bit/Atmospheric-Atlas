@@ -68,7 +68,7 @@ def distribution(values: pd.Series | np.ndarray) -> dict:
     return out
 
 
-def linear_trend(annual: pd.Series) -> dict | None:
+def linear_trend(annual: pd.Series, period: str = "calendar years") -> dict | None:
     """OLS trend of an annual series, per decade. Requires >= 10 complete years.
 
     Caveat (documented): no correction for serial autocorrelation; p-values are indicative.
@@ -79,7 +79,7 @@ def linear_trend(annual: pd.Series) -> dict | None:
     res = sps.linregress(a.index.astype(float), a.values.astype(float))
     return {"slope_per_decade": float(res.slope * 10), "p_value": float(res.pvalue),
             "r_squared": float(res.rvalue ** 2), "n_years": int(len(a)),
-            "method": "Ordinary least squares on complete calendar years (scipy.stats.linregress)"}
+            "method": f"Ordinary least squares on complete {period} (scipy.stats.linregress); no autocorrelation correction"}
 
 
 def monthly_climatology(series: pd.Series) -> list[dict]:
