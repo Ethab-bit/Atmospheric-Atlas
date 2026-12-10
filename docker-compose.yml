@@ -1,0 +1,38 @@
+# Local development stack: PostGIS + FastAPI + Next.js. No paid cloud services.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: atlas
+      POSTGRES_PASSWORD: atlas
+      POSTGRES_DB: atlas
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atlas"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    env_file: [.env]
+    environment:
+      ATLAS_DATABASE_URL: postgresql+psycopg://atlas:atlas@db:5432/atlas
+      ATLAS_DATA_DIR: /data
+    volumes: [atlasdata:/data]
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build:
+      context: ./frontend
+      args: { ATLAS_API_URL: "http://api:8000" }
+    environment:
+      ATLAS_API_URL: http://api:8000
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  atlasdata:
